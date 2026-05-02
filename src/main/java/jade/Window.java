@@ -14,6 +14,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.RenderingHints;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
@@ -37,7 +39,7 @@ public class Window {
             return;
         }
         initWindow();
-        changeScene(0);
+        changeScene(1);
         running = true;
         loop();
     }
@@ -61,7 +63,7 @@ public class Window {
             gamePanel.repaint();
 
             try {
-                Thread.sleep(16);
+                Thread.sleep(1000 / Settings.TARGET_FPS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 running = false;
@@ -99,10 +101,22 @@ public class Window {
                     }
                 });
                 frame.setContentPane(gamePanel);
+                frame.addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        KeyListener.get().setKeyPressed(e.getKeyCode(), true);
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                        KeyListener.get().setKeyPressed(e.getKeyCode(), false);
+                    }
+                });
                 frame.pack();
                 frame.setLocationRelativeTo(null);
                 frame.setResizable(false);
                 frame.setVisible(true);
+                frame.requestFocus();
             });
         } catch (Exception e) {
             throw new IllegalStateException("Failed to initialize application window", e);
@@ -119,18 +133,20 @@ public class Window {
             g2d.setColor(new Color(28, 31, 46));
             g2d.fillRect(0, 0, getWidth(), getHeight());
 
+            if (currentScene != null) {
+                currentScene.render(g2d, getHeight());
+            }
+
             g2d.setColor(new Color(97, 228, 115));
-            g2d.setFont(new Font("Consolas", Font.BOLD, 28));
-            g2d.drawString("Jade 2D Engine", 36, 54);
+            g2d.setFont(new Font("Consolas", Font.BOLD, 20));
+            g2d.drawString("Jade 2D Engine", 16, 30);
 
             g2d.setColor(Color.WHITE);
-            g2d.setFont(new Font("Consolas", Font.PLAIN, 18));
+            g2d.setFont(new Font("Consolas", Font.PLAIN, 14));
             String sceneName = currentScene == null ? "None" : currentScene.getClass().getSimpleName();
             int objectCount = currentScene == null ? 0 : currentScene.getGameObjects().size();
-            g2d.drawString("Scene: " + sceneName, 36, 96);
-            g2d.drawString("GameObjects: " + objectCount, 36, 126);
-            g2d.drawString("Frames: " + frameCounter, 36, 156);
-            g2d.drawString("Close the window to stop.", 36, 186);
+            g2d.drawString("Scene: " + sceneName + " | GameObjects: " + objectCount + " | Frames: " + frameCounter, 16, 52);
+            g2d.drawString("Controls: A/D move, SPACE jump. Close the window to stop.", 16, 72);
         }
     }
 }

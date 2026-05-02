@@ -6,6 +6,7 @@ import jade.Camera;
 import jade.GameObject;
 import renderer.Renderer;
 
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +39,10 @@ public abstract class Scene {
             gameObject.update(dt);
         }
         renderer.render();
+    }
+
+    public void render(Graphics2D g2d, int viewportHeight) {
+        renderer.draw(g2d, camera, viewportHeight);
     }
 
     public Camera camera() {
