@@ -16,9 +16,9 @@ public class Camera {
     public void adjustProjection() {
         projectionMatrix.identity().ortho(
                 0.0f,
-                Settings.WINDOW_WIDTH,
+                32.0f * (1280.0f / 720.0f),
                 0.0f,
-                Settings.WINDOW_HEIGHT,
+                32.0f,
                 0.0f,
                 100.0f
         );

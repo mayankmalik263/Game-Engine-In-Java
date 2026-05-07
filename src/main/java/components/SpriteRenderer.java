@@ -4,16 +4,25 @@ import jade.Component;
 import org.joml.Vector4f;
 
 public class SpriteRenderer extends Component {
-    public final Vector4f color = new Vector4f(1, 1, 1, 1);
+    public Vector4f color;
     public String texturePath;
-    public int zIndex;
-
-    public SpriteRenderer() {
-    }
+    public int zIndex = 0;
+    private boolean isDirty = true;
 
     public SpriteRenderer(Vector4f color, String texturePath) {
-        this.color.set(color);
+        this.color = color;
         this.texturePath = texturePath;
     }
-}
 
+    public boolean isDirty() {
+        return isDirty;
+    }
+
+    public void setClean() {
+        this.isDirty = false;
+    }
+    
+    public void setDirty() {
+        this.isDirty = true;
+    }
+}
