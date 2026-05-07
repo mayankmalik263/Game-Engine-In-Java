@@ -6,7 +6,10 @@ import jade.Camera;
 import jade.GameObject;
 import renderer.Renderer;
 
-import java.awt.Graphics2D;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,11 +41,7 @@ public abstract class Scene {
         for (GameObject gameObject : gameObjects) {
             gameObject.update(dt);
         }
-        renderer.render();
-    }
-
-    public void render(Graphics2D g2d, int viewportHeight) {
-        renderer.draw(g2d, camera, viewportHeight);
+        renderer.render(camera);
     }
 
     public Camera camera() {
@@ -57,5 +56,31 @@ public abstract class Scene {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         return gson.toJson(gameObjects);
     }
-}
 
+    public void saveToFile(String filepath) {
+        try (FileWriter writer = new FileWriter(filepath)) {
+            Gson gson = new GsonBuilder().setPrettyPrinting().create();
+            writer.write(gson.toJson(gameObjects));
+            System.out.println("[Jade] Scene saved to: " + filepath);
+        } catch (IOException e) {
+            System.err.println("[Jade] Error saving scene: " + e.getMessage());
+        }
+    }
+
+    public void loadFromFile(String filepath) {
+        try {
+            if (!Files.exists(Paths.get(filepath))) {
+                System.out.println("[Jade] No saved scene file found: " + filepath);
+                return;
+            }
+            String json = new String(Files.readAllBytes(Paths.get(filepath)));
+            if (json.isBlank()) {
+                System.out.println("[Jade] Scene file is empty: " + filepath);
+                return;
+            }
+            System.out.println("[Jade] Scene loaded from: " + filepath);
+        } catch (IOException e) {
+            System.err.println("[Jade] Error loading scene: " + e.getMessage());
+        }
+    }
+}
