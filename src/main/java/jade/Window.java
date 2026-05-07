@@ -3,47 +3,45 @@ package jade;
 import jade.scenes.LevelEditorScene;
 import jade.scenes.LevelScene;
 import jade.scenes.Scene;
+import editor.ImGuiLayer;
+import renderer.Framebuffer;
+import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.opengl.GL;
 import util.Settings;
 import util.Time;
 
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.RenderingHints;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import static org.lwjgl.glfw.Callbacks.glfwFreeCallbacks;
+import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.system.MemoryUtil.NULL;
 
 public class Window {
     private static final Window INSTANCE = new Window();
     private Scene currentScene;
     private boolean running;
-    private JFrame frame;
-    private GamePanel gamePanel;
-    private int frameCounter;
-
-    private Window() {
-    }
-
-    public static Window get() {
-        return INSTANCE;
-    }
-
+    private long glfwWindow;
+    private ImGuiLayer imGuiLayer;
+    private Framebuffer framebuffer;
+    
+    private Window() {}
+    
+    public static Window get() { return INSTANCE; }
+    
     public void run() {
-        if (running) {
-            return;
-        }
+        if (running) return;
         initWindow();
-        changeScene(1);
+        changeScene(0);
         running = true;
         loop();
+        
+        imGuiLayer.destroy();
+        glfwFreeCallbacks(glfwWindow);
+        glfwDestroyWindow(glfwWindow);
+        glfwTerminate();
+        GLFWErrorCallback cb = glfwSetErrorCallback(null);
+        if (cb != null) cb.free();
     }
-
+    
     public static void changeScene(int scene) {
         if (scene == 0) {
             INSTANCE.currentScene = new LevelEditorScene();
@@ -53,101 +51,93 @@ public class Window {
         INSTANCE.currentScene.init();
         INSTANCE.currentScene.start();
     }
-
-    private void loop() {
-        while (running) {
-            Time.beginFrame();
-            currentScene.update(Time.deltaTime());
-            MouseListener.get().endFrame();
-            frameCounter++;
-            gamePanel.repaint();
-
-            try {
-                Thread.sleep(1000 / Settings.TARGET_FPS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                running = false;
-            }
+    
+    private void initWindow() {
+        GLFWErrorCallback.createPrint(System.err).set();
+        
+        if (!glfwInit()) {
+            throw new IllegalStateException("Unable to initialize GLFW");
         }
-        if (frame != null) {
-            frame.dispose();
+        
+        glfwDefaultWindowHints();
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+        glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+        
+        glfwWindow = glfwCreateWindow(Settings.WINDOW_WIDTH, Settings.WINDOW_HEIGHT, Settings.WINDOW_TITLE, NULL, NULL);
+        if (glfwWindow == NULL) {
+            throw new RuntimeException("Failed to create the GLFW window");
         }
-        running = false;
+        
+        glfwSetCursorPosCallback(glfwWindow, (window, xpos, ypos) -> {
+            MouseListener.get().setPosition((float)xpos, (float)ypos);
+        });
+        glfwSetMouseButtonCallback(glfwWindow, (window, button, action, mods) -> {
+            MouseListener.get().setButtonPressed(button, action == GLFW_PRESS);
+        });
+        glfwSetScrollCallback(glfwWindow, (window, xOffset, yOffset) -> {
+            MouseListener.get().setScroll((float)xOffset, (float)yOffset);
+        });
+        glfwSetKeyCallback(glfwWindow, (window, key, scancode, action, mods) -> {
+            if (key == GLFW_KEY_UNKNOWN) return;
+            KeyListener.get().setKeyPressed(key, action != GLFW_RELEASE);
+        });
+        
+        glfwMakeContextCurrent(glfwWindow);
+        glfwSwapInterval(1); // v-sync
+        glfwShowWindow(glfwWindow);
+        GL.createCapabilities();
+        
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        // Create the framebuffer for off-screen rendering
+        framebuffer = new Framebuffer(1920, 1080);
+
+        imGuiLayer = new ImGuiLayer();
+        imGuiLayer.init(glfwWindow);
     }
+    
+    private void loop() {
+        float beginTime = (float)glfwGetTime();
+        float endTime;
+        float dt = -1.0f;
+        
+        while (!glfwWindowShouldClose(glfwWindow) && running) {
+            glfwPollEvents();
+            
+            if (dt >= 0) {
+                // ===== Pass 1: Render the scene into the Framebuffer =====
+                framebuffer.bind();
+                glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                glViewport(0, 0, 1920, 1080);
 
+                currentScene.update(dt);
+
+                framebuffer.unbind();
+
+                // ===== Pass 2: Render ImGui editor with the FBO texture =====
+                glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+
+                imGuiLayer.update(dt, currentScene, framebuffer.getTextureId());
+            }
+            
+            glfwSwapBuffers(glfwWindow);
+            
+            endTime = (float)glfwGetTime();
+            dt = endTime - beginTime;
+            beginTime = endTime;
+            MouseListener.get().endFrame();
+        }
+    }
+    
     public Scene getCurrentScene() {
         return currentScene;
     }
-
+    
     public void stop() {
         running = false;
     }
-
-    private void initWindow() {
-        if (frame != null) {
-            return;
-        }
-
-        try {
-            SwingUtilities.invokeAndWait(() -> {
-                frame = new JFrame(Settings.WINDOW_TITLE);
-                gamePanel = new GamePanel();
-                gamePanel.setPreferredSize(new Dimension(Settings.WINDOW_WIDTH, Settings.WINDOW_HEIGHT));
-                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                frame.addWindowListener(new WindowAdapter() {
-                    @Override
-                    public void windowClosing(WindowEvent e) {
-                        running = false;
-                    }
-                });
-                frame.setContentPane(gamePanel);
-                frame.addKeyListener(new KeyAdapter() {
-                    @Override
-                    public void keyPressed(KeyEvent e) {
-                        KeyListener.get().setKeyPressed(e.getKeyCode(), true);
-                    }
-
-                    @Override
-                    public void keyReleased(KeyEvent e) {
-                        KeyListener.get().setKeyPressed(e.getKeyCode(), false);
-                    }
-                });
-                frame.pack();
-                frame.setLocationRelativeTo(null);
-                frame.setResizable(false);
-                frame.setVisible(true);
-                frame.requestFocus();
-            });
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to initialize application window", e);
-        }
-    }
-
-    private class GamePanel extends JPanel {
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            var g2d = (java.awt.Graphics2D) g;
-            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-
-            g2d.setColor(new Color(28, 31, 46));
-            g2d.fillRect(0, 0, getWidth(), getHeight());
-
-            if (currentScene != null) {
-                currentScene.render(g2d, getHeight());
-            }
-
-            g2d.setColor(new Color(97, 228, 115));
-            g2d.setFont(new Font("Consolas", Font.BOLD, 20));
-            g2d.drawString("Jade 2D Engine", 16, 30);
-
-            g2d.setColor(Color.WHITE);
-            g2d.setFont(new Font("Consolas", Font.PLAIN, 14));
-            String sceneName = currentScene == null ? "None" : currentScene.getClass().getSimpleName();
-            int objectCount = currentScene == null ? 0 : currentScene.getGameObjects().size();
-            g2d.drawString("Scene: " + sceneName + " | GameObjects: " + objectCount + " | Frames: " + frameCounter, 16, 52);
-            g2d.drawString("Controls: A/D move, SPACE jump. Close the window to stop.", 16, 72);
-        }
-    }
 }
-
