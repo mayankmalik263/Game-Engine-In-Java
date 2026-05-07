@@ -14,21 +14,6 @@ public class LevelScene extends Scene {
     public void init() {
         this.camera = new Camera();
         this.renderer = new Renderer();
-        addGameObjectToScene(Prefabs.generateMario());
-        addGameObjectToScene(Prefabs.generateTurtle(6, 2));
-        addGameObjectToScene(Prefabs.generateBlock(0, 0));
-        addGameObjectToScene(Prefabs.generateBlock(1, 0));
-        addGameObjectToScene(Prefabs.generateBlock(2, 0));
-        registerRigidBodies();
-    }
-
-    private void registerRigidBodies() {
-        for (GameObject gameObject : gameObjects) {
-            RigidBody2D rigidBody2D = gameObject.getComponent(RigidBody2D.class);
-            if (rigidBody2D != null) {
-                physics2D.addRigidBody(rigidBody2D);
-            }
-        }
     }
 
     @Override
