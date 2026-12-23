@@ -8,7 +8,9 @@
 
 # 🎮 Jade 2D Game Engine
 
-A custom **2D game engine** built from scratch in Java, featuring a complete Entity Component System (ECS), batch rendering with OpenGL, an integrated Dear ImGui editor interface with docking, JBox2D physics, and scene serialization — developed as a **Semester 4 Object-Oriented Programming (OOPS)** project at UPES.
+> **Vibe-coded end to end.** I do not write Java. I directed AI, and AI wrote all the code.
+
+A **2D game engine and level editor** in Java, with a component system, batch rendering with OpenGL, a Dear ImGui editor with docking, JBox2D physics parts and scene serialization.
 
 ---
 
@@ -39,6 +41,7 @@ A custom **2D game engine** built from scratch in Java, featuring a complete Ent
 - **JBox2D Integration** — 2D rigid-body physics world stepping
 - **Collider Components** — `Box2DCollider` and `CircleCollider`
 - **RigidBody2D** — Dynamic, Static, and Kinematic body types
+- The demo level in the editor does not use the physics parts yet
 
 ### 💾 Serialization
 - **GSON-based** save/load of scene data to `level.json`
@@ -198,7 +201,7 @@ java --enable-native-access=ALL-UNNAMED -jar target\jade-engine-1.0.0-jar-with-d
 
 ## 🧱 OOP Principles Demonstrated
 
-This project serves as a practical demonstration of core **Object-Oriented Programming** concepts:
+The code uses these **Object-Oriented Programming** concepts:
 
 | Principle | Implementation |
 |-----------|----------------|
@@ -229,7 +232,7 @@ This project serves as a practical demonstration of core **Object-Oriented Progr
 .\mvnw.cmd test
 ```
 
-Tests cover core systems including `GameObject`, `Transform`, `Camera`, and `Physics2D`.
+There are 3 unit tests. They cover `GameObject`, `Physics2D` and `Time`.
 
 ---
 
@@ -271,7 +274,7 @@ Tests cover core systems including `GameObject`, `Transform`, `Camera`, and `Phy
 
 ## 📄 License
 
-This project is developed for educational purposes as part of a university course. Feel free to use it as a learning resource.
+This project is developed for educational purposes. Feel free to use it as a learning resource.
 
 ---
 
@@ -285,5 +288,5 @@ This project is developed for educational purposes as part of a university cours
 ---
 
 <p align="center">
-  Built with ☕ Java | 🎓 UPES Semester 4 OOP Project
+  Built with ☕ Java and AI
 </p>
